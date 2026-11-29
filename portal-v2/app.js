@@ -28,7 +28,8 @@ const GROUPS = [
   ["교육과정·과목", ["curriculum", "subjectCount"]],
   ["생활", ["meal", "dorm"]],
 ];
-const SCHOOL_IDS = ["school-pungdeok", "school-yonginheungcheon", "school-seongbok", "school-suji"];
+// 왼쪽→오른쪽: 풍덕 · 상현 · 홍천 · 성복. 상현고는 schoolId가 없어 hs-compare.json 항목을 이름으로 찾는다(새 id를 만들지 않음).
+const SCHOOLS = [{ id: "school-pungdeok" }, { name: "상현고등학교" }, { id: "school-yonginheungcheon" }, { id: "school-seongbok" }];
 function renderSchools() {
   if (document.getElementById("schools")) return;
   const box = document.createElement("div");
@@ -40,14 +41,18 @@ function renderSchools() {
     if (!box.isConnected) return;
     const list = Array.isArray(all) ? all : all.schools || [];
     const head = document.createElement("div"); head.className = "sc-row sc-head";
-    SCHOOL_IDS.forEach((id) => {
-      const sc = list.find((s) => s.id === id) || {};
+    const ents = SCHOOLS.map((k) => cmp.schools.find((x) => (k.id ? x.schoolId === k.id : x.name === k.name)));
+    SCHOOLS.forEach((k, i) => {
+      const id = k.id, ent = ents[i];
+      const sc = id ? list.find((s) => s.id === id) || {} : { name: ent?.name, address: ent?.values.address?.value };
       // 공식 홈페이지: links.json '학교 정보' 항목 중 기관명이 '<학교명 줄임>고등학교'를 포함하는 것(없으면 비워 둔다)
       const stem = (sc.name || "").replace(/고$/, "");
-      const hp = stem && links.items.find((l) => l.category === "학교 정보" && l.name === "학교 홈페이지" && l.org.includes(stem + "고등학교"));
+      const hp = id ? stem && links.items.find((l) => l.category === "학교 정보" && l.name === "학교 홈페이지" && l.org.includes(stem + "고등학교")) : ent?.values.homepage?.value && { url: ent.values.homepage.value };
       const cell = document.createElement("div"); cell.className = "sc-cell sc-school";
-      const img = document.createElement("img");
-      img.src = "../portal/img/schools/128/" + id + ".png"; img.alt = sc.name || ""; img.width = 56; img.height = 56; img.className = "sc-logo";
+      // 로고 파일은 schoolId 기준(없는 학교는 자리만 비워 둔다)
+      const img = document.createElement(id ? "img" : "span");
+      img.className = "sc-logo";
+      if (id) { img.src = "../portal/img/schools/128/" + id + ".png"; img.alt = sc.name || ""; img.width = 56; img.height = 56; }
       const txt = document.createElement("div"); txt.className = "sc-text";
       const h = document.createElement("h2"); h.className = "sc-name"; h.textContent = sc.name || "";
       const sub = document.createElement("p"); sub.className = "sc-sub";
@@ -60,18 +65,19 @@ function renderSchools() {
       txt.append(h, sub); cell.append(img, txt); head.append(cell);
     });
     box.append(head);
-    // 비교 행: hs-compare.json의 schools[].values[필드].value. 네 학교 모두 값이 있는 필드만(없으면 그 행을 건너뜀).
-    const rows = SCHOOL_IDS.map((id) => cmp.schools.find((x) => x.schoolId === id)?.values || {});
+    // 비교 행: hs-compare.json의 schools[].values[필드].value. 4개교 중 3개교 이상 값이 있으면 행을 그리고 값 없는 칸은 –.
+    const rows = ents.map((x) => x?.values || {});
+    const has = (v, id) => v[id] && v[id].value != null && v[id].value !== "";
     GROUPS.forEach(([gt, ids]) => {
-      const f = ids.map((fid) => cmp.fields.find((x) => x.id === fid)).filter((f) => f && rows.every((v) => v[f.id] && v[f.id].value != null && v[f.id].value !== ""));
+      const f = ids.map((fid) => cmp.fields.find((x) => x.id === fid)).filter((f) => f && rows.filter((v) => has(v, f.id)).length >= 3);
       if (!f.length) return;
       box.append(Object.assign(document.createElement("h3"), { className: "sc-group", textContent: gt }));
       f.forEach((fl) => {
         const row = document.createElement("div"); row.className = "sc-row sc-data";
         row.append(Object.assign(document.createElement("p"), { className: "sc-label", textContent: fl.label }));
         rows.forEach((v) => {
-          const x = v[fl.id].value;
-          row.append(Object.assign(document.createElement("p"), { className: "sc-val", textContent: typeof x === "number" ? x.toLocaleString() + (fl.unit || "") : x }));
+          const x = has(v, fl.id) ? v[fl.id].value : null;
+          row.append(Object.assign(document.createElement("p"), { className: "sc-val", textContent: x == null ? "–" : typeof x === "number" ? x.toLocaleString() + (fl.unit || "") : x }));
         });
         box.append(row);
       });

@@ -27,7 +27,7 @@ a:focus-visible{outline:2px solid #06c;outline-offset:-2px}
 .sc-cell{margin:0;padding:8px 12px 12px;font-size:18px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
 .sc-head{border-bottom:2px solid #222}
 .sc-school{display:flex;gap:12px;align-items:flex-start}
-.sc-logo{flex:0 0 56px;width:56px;height:56px;object-fit:contain}
+.sc-logo{display:block;flex:0 0 56px;width:56px;height:56px;object-fit:contain}
 .sc-text{min-width:0}
 .sc-name{margin:0;font-size:28px}
 .sc-sub{margin:2px 0 0;font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
